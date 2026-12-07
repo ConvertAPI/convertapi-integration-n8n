@@ -13,7 +13,7 @@ type Operation =
 	| 'protect'
 	| 'rotate'
 	| 'split'
-	| 'unlock'
+	| 'unprotect'
 	| 'watermarkImage'
 	| 'watermarkText';
 
@@ -304,10 +304,10 @@ export const properties: INodeProperties[] = [
 				action: 'Split PDF',
 			},
 			{
-				name: 'Unlock',
-				value: 'unlock',
+				name: 'Unprotect',
+				value: 'unprotect',
 				description: 'Remove the password and restrictions from a protected PDF',
-				action: 'Unlock PDF',
+				action: 'Unprotect PDF',
 			},
 		],
 		default: 'convertToWord',
@@ -691,18 +691,18 @@ export const properties: INodeProperties[] = [
 		},
 	]),
 
-	// PDF > Unlock
+	// PDF > Unprotect
 	{
 		displayName: 'Current Password',
-		name: 'unlockPassword',
+		name: 'unprotectPassword',
 		type: 'string',
 		typeOptions: { password: true },
 		default: '',
 		description:
 			'The user password that opens the PDF. Leave empty if the PDF has only an owner (permissions) password.',
-		displayOptions: show('pdf', ['unlock']),
+		displayOptions: show('pdf', ['unprotect']),
 	},
-	optionsCollection('pdf', 'unlock', []),
+	optionsCollection('pdf', 'unprotect', []),
 
 	// PDF > Add Text Watermark
 	{

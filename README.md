@@ -47,7 +47,7 @@ The credential test checks the token without using a conversion.
 | PDF | **Delete Pages** | Remove pages or ranges, and optionally blank pages, from a PDF. |
 | PDF | **Flatten** | Flatten form fields and annotations, and optionally text, to make a PDF read-only. |
 | PDF | **Protect** | Encrypt a PDF with a user and/or owner password, choose the algorithm and allow or restrict printing, copying and editing. |
-| PDF | **Unlock** | Remove the password and restrictions from a protected PDF. |
+| PDF | **Unprotect** | Remove the password and restrictions from a protected PDF. |
 | PDF | **Add Text Watermark** | Stamp styled text on each page, with font, size, color, opacity, rotation and position. |
 | PDF | **Add Image Watermark** | Stamp an image (PNG, JPG or TIFF) from a second binary field on each page, with opacity, scale and position. |
 

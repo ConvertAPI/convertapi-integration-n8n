@@ -61,7 +61,7 @@ describe('package and description', () => {
 			'protect',
 			'rotate',
 			'split',
-			'unlock',
+			'unprotect',
 			'watermarkImage',
 			'watermarkText',
 		]);
@@ -442,7 +442,7 @@ describe('PDF operations', () => {
 			'pdf/to/protect',
 			{ UserPassword: 'open', OwnerPassword: 'owner', AllowEverything: true, PrintDocument: false },
 		],
-		['unlock', { unlockPassword: 'secret', options: {} }, 'pdf/to/unprotect', { Password: 'secret' }],
+		['unprotect', { unprotectPassword: 'secret', options: {} }, 'pdf/to/unprotect', { Password: 'secret' }],
 		[
 			'watermarkText',
 			{ watermarkText: 'DRAFT', options: { style: 'watermark', fontSize: 60, opacity: 50 } },

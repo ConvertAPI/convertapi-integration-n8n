@@ -392,11 +392,11 @@ async function singleFileJob(
 				action: 'protect the PDF',
 			};
 		}
-		case 'unlock':
+		case 'unprotect':
 			return {
 				...pdf,
 				target: 'unprotect',
-				parameters: common({ Password: this.getNodeParameter('unlockPassword', itemIndex, '') }),
+				parameters: common({ Password: this.getNodeParameter('unprotectPassword', itemIndex, '') }),
 				action: 'remove the protection from the PDF',
 			};
 		case 'watermarkText':
