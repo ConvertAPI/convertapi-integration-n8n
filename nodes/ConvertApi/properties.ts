@@ -702,6 +702,7 @@ export const properties: INodeProperties[] = [
 			'The user password that opens the PDF. Leave empty if the PDF has only an owner (permissions) password.',
 		displayOptions: show('pdf', ['unlock']),
 	},
+	optionsCollection('pdf', 'unlock', []),
 
 	// PDF > Add Text Watermark
 	{
