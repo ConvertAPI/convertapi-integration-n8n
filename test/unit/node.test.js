@@ -62,6 +62,21 @@ describe('package and description', () => {
 		}
 	});
 
+	it('offers the current ConvertAPI OCR language codes, not the retired ones', () => {
+		const language = node.description.properties.find((p) => p.name === 'language');
+		const byName = new Map(language.options.map((o) => [o.name, o.value]));
+		// BCP 47 codes the OCR converter accepts now (were changed from older codes).
+		assert.equal(byName.get('French'), 'fr');
+		assert.equal(byName.get('Chinese (Simplified)'), 'zh-Hans');
+		assert.equal(byName.get('Chinese (Traditional)'), 'zh-Hant');
+		assert.equal(byName.get('Ukrainian'), 'uk');
+		// The retired codes must not reappear. 'fa' is Persian, so it would OCR the wrong language.
+		const values = new Set(language.options.map((o) => o.value));
+		for (const retired of ['fa', 'zh-cn', 'zh-tw', 'ua']) {
+			assert.ok(!values.has(retired), `retired OCR code '${retired}' must not be offered`);
+		}
+	});
+
 	it('uses a credential name that does not clash with n8n\'s built-in "convertApi"', () => {
 		const credential = new ConvertApiApi();
 		assert.equal(credential.name, 'convertApiApi');
