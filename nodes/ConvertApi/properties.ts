@@ -12,14 +12,13 @@ type Operation =
 const OCR_LANGUAGES: INodePropertyOptions[] = [
 	{ name: 'Arabic', value: 'ar' },
 	{ name: 'Catalan', value: 'ca' },
-	{ name: 'Chinese (Simplified)', value: 'zh-cn' },
-	{ name: 'Chinese (Traditional)', value: 'zh-tw' },
+	{ name: 'Chinese (Simplified)', value: 'zh-Hans' },
+	{ name: 'Chinese (Traditional)', value: 'zh-Hant' },
 	{ name: 'Danish', value: 'da' },
 	{ name: 'Dutch', value: 'nl' },
 	{ name: 'English', value: 'en' },
 	{ name: 'Finnish', value: 'fi' },
-	// ConvertAPI's code for French is "fa".
-	{ name: 'French', value: 'fa' },
+	{ name: 'French', value: 'fr' },
 	{ name: 'German', value: 'de' },
 	{ name: 'Greek', value: 'el' },
 	{ name: 'Hebrew', value: 'he' },
@@ -37,7 +36,7 @@ const OCR_LANGUAGES: INodePropertyOptions[] = [
 	{ name: 'Swedish', value: 'sv' },
 	{ name: 'Thai', value: 'th' },
 	{ name: 'Turkish', value: 'tr' },
-	{ name: 'Ukrainian', value: 'ua' },
+	{ name: 'Ukrainian', value: 'uk' },
 ];
 
 function show(resource: 'file' | 'pdf', operations: Operation[]) {

@@ -395,9 +395,9 @@ describe('PDF operations', () => {
 		['compress', { preset: 'text', options: {} }, 'pdf/to/compress', { Preset: 'text' }],
 		[
 			'ocr',
-			{ language: 'fa', outputType: 'txt', options: { quality: 'enhanced' } },
+			{ language: 'fr', outputType: 'txt', options: { quality: 'enhanced' } },
 			'pdf/to/ocr',
-			{ OcrLanguage: 'fa', OutputType: 'txt', OcrQuality: 'enhanced' },
+			{ OcrLanguage: 'fr', OutputType: 'txt', OcrQuality: 'enhanced' },
 		],
 	];
 	for (const [operation, extra, path, expected] of cases) {
