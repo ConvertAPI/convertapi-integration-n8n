@@ -42,6 +42,14 @@ The credential test checks the token without using a conversion.
 | PDF | **Convert to Word** | Turn a PDF into an editable DOCX. Scanned pages are recognized with OCR. |
 | PDF | **Merge** | Combine the PDFs of all input items into one PDF, or the PDFs within each item, with optional bookmarks per file. |
 | PDF | **OCR** | Make a scanned PDF searchable in 27 languages, or get its text as a TXT file. |
+| PDF | **Split** | Split a PDF into several files by page count, ranges, single pages, text (regex) or bookmarks, optionally merged back into one. |
+| PDF | **Rotate** | Rotate pages by 90, 180 or 270 degrees, or auto-detect and correct their orientation. |
+| PDF | **Delete Pages** | Remove pages or ranges, and optionally blank pages, from a PDF. |
+| PDF | **Flatten** | Flatten form fields and annotations, and optionally text, to make a PDF read-only. |
+| PDF | **Protect** | Encrypt a PDF with a user and/or owner password, choose the algorithm and allow or restrict printing, copying and editing. |
+| PDF | **Unprotect** | Remove the password and restrictions from a protected PDF. |
+| PDF | **Add Text Watermark** | Stamp styled text on each page, with font, size, color, opacity, rotation and position. |
+| PDF | **Add Image Watermark** | Stamp an image (PNG, JPG or TIFF) from a second binary field on each page, with opacity, scale and position. |
 
 Every operation has **Conversion Parameters** for any other ConvertAPI parameter, for example `PageSize` = `a4` when converting HTML to PDF. Each converter lists its parameters at https://www.convertapi.com/api.
 

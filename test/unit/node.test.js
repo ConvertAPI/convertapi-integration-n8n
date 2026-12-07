@@ -54,11 +54,34 @@ describe('package and description', () => {
 			'convertToExcel',
 			'convertToPdf',
 			'convertToWord',
+			'deletePages',
+			'flatten',
 			'merge',
 			'ocr',
+			'protect',
+			'rotate',
+			'split',
+			'unprotect',
+			'watermarkImage',
+			'watermarkText',
 		]);
 		for (const option of operations.flatMap((p) => p.options)) {
 			assert.ok(option.action && option.description, `${option.value} needs an action and a description`);
+		}
+	});
+
+	it('offers the current ConvertAPI OCR language codes, not the retired ones', () => {
+		const language = node.description.properties.find((p) => p.name === 'language');
+		const byName = new Map(language.options.map((o) => [o.name, o.value]));
+		// The codes in the current ConvertAPI spec (replacing older deprecated aliases).
+		assert.equal(byName.get('French'), 'fr');
+		assert.equal(byName.get('Chinese (Simplified)'), 'zh-Hans');
+		assert.equal(byName.get('Chinese (Traditional)'), 'zh-Hant');
+		assert.equal(byName.get('Ukrainian'), 'uk');
+		// The deprecated aliases (still accepted by a server fallback, but not in the spec) must not reappear.
+		const values = new Set(language.options.map((o) => o.value));
+		for (const deprecated of ['fa', 'zh-cn', 'zh-tw', 'ua']) {
+			assert.ok(!values.has(deprecated), `deprecated OCR code '${deprecated}' must not be offered`);
 		}
 	});
 
@@ -395,9 +418,36 @@ describe('PDF operations', () => {
 		['compress', { preset: 'text', options: {} }, 'pdf/to/compress', { Preset: 'text' }],
 		[
 			'ocr',
-			{ language: 'fa', outputType: 'txt', options: { quality: 'enhanced' } },
+			{ language: 'fr', outputType: 'txt', options: { quality: 'enhanced' } },
 			'pdf/to/ocr',
-			{ OcrLanguage: 'fa', OutputType: 'txt', OcrQuality: 'enhanced' },
+			{ OcrLanguage: 'fr', OutputType: 'txt', OcrQuality: 'enhanced' },
+		],
+		[
+			'split',
+			{ splitMode: 'ranges', splitValue: '1-3,5', options: { mergeOutput: true } },
+			'pdf/to/split',
+			{ Mode: 'ranges', Value: '1-3,5', MergeOutput: true },
+		],
+		['rotate', { rotation: '180', options: {} }, 'pdf/to/rotate', { Angle: '180' }],
+		[
+			'deletePages',
+			{ deletePageRange: '2,4', options: { deleteBlankPages: true } },
+			'pdf/to/delete-pages',
+			{ PageRange: '2,4', DeleteBlankPages: true },
+		],
+		['flatten', { options: { flattenText: false } }, 'pdf/to/flatten', { FlattenText: false }],
+		[
+			'protect',
+			{ userPassword: 'open', ownerPassword: 'owner', options: { allowPrinting: false } },
+			'pdf/to/protect',
+			{ UserPassword: 'open', OwnerPassword: 'owner', AllowEverything: true, PrintDocument: false },
+		],
+		['unprotect', { unprotectPassword: 'secret', options: {} }, 'pdf/to/unprotect', { Password: 'secret' }],
+		[
+			'watermarkText',
+			{ watermarkText: 'DRAFT', options: { style: 'watermark', fontSize: 60, opacity: 50 } },
+			'pdf/to/text-watermark',
+			{ Text: 'DRAFT', Style: 'watermark', FontSize: 60, Opacity: 50 },
 		],
 	];
 	for (const [operation, extra, path, expected] of cases) {
@@ -412,6 +462,73 @@ describe('PDF operations', () => {
 			for (const [name, value] of Object.entries(expected)) assert.equal(sent[name], value, name);
 		});
 	}
+
+	it('rotate with "auto" sends AutoRotate instead of an angle', async () => {
+		const { requests } = await run({
+			items: [pdfItem()],
+			params: { resource: 'pdf', operation: 'rotate', binaryPropertyName: 'data', rotation: 'auto', options: {} },
+			http: () => okResponse([['out.pdf', PDF]]),
+		});
+		const sent = parametersOf(requests[0]);
+		assert.equal(sent.AutoRotate, true);
+		assert.equal(sent.Angle, undefined);
+	});
+
+	it('image watermark sends the image as the ImageFile parameter', async () => {
+		const item = addBinary(pdfItem(), 'logo', 'logo.png', 'PNGDATA');
+		const { requests } = await run({
+			items: [item],
+			params: {
+				resource: 'pdf',
+				operation: 'watermarkImage',
+				binaryPropertyName: 'data',
+				imageBinaryField: 'logo',
+				options: { style: 'stamp', scale: 50 },
+			},
+			http: () => okResponse([['out.pdf', PDF]]),
+		});
+		assert.equal(requests[0].url, 'https://v2.convertapi.com/convert/pdf/to/image-watermark');
+		const sent = parametersOf(requests[0]);
+		assert.equal(sent.ImageFile.Name, 'logo.png');
+		assert.equal(Buffer.from(sent.ImageFile.Data, 'base64').toString(), 'PNGDATA');
+		assert.equal(sent.Style, 'stamp');
+		assert.equal(sent.Scale, 50);
+	});
+
+	it('protect refuses when neither password is set', async () => {
+		await assert.rejects(
+			run({
+				items: [pdfItem()],
+				params: {
+					resource: 'pdf',
+					operation: 'protect',
+					binaryPropertyName: 'data',
+					userPassword: '',
+					ownerPassword: '',
+					options: {},
+				},
+				http: () => assert.fail('no request expected'),
+			}),
+			(error) => /User Password or an Owner Password/.test(error.message),
+		);
+	});
+
+	it('delete pages refuses when nothing is selected to delete', async () => {
+		await assert.rejects(
+			run({
+				items: [pdfItem()],
+				params: {
+					resource: 'pdf',
+					operation: 'deletePages',
+					binaryPropertyName: 'data',
+					deletePageRange: '',
+					options: {},
+				},
+				http: () => assert.fail('no request expected'),
+			}),
+			(error) => /Pages.*Delete Blank Pages/.test(error.message),
+		);
+	});
 
 	it('refuses a file that is clearly not a PDF', async () => {
 		await assert.rejects(
