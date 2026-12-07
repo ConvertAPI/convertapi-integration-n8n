@@ -6,8 +6,16 @@ type Operation =
 	| 'compress'
 	| 'convertToExcel'
 	| 'convertToWord'
+	| 'deletePages'
+	| 'flatten'
 	| 'merge'
-	| 'ocr';
+	| 'ocr'
+	| 'protect'
+	| 'rotate'
+	| 'split'
+	| 'unlock'
+	| 'watermarkImage'
+	| 'watermarkText';
 
 const OCR_LANGUAGES: INodePropertyOptions[] = [
 	{ name: 'Arabic', value: 'ar' },
@@ -59,6 +67,41 @@ const password: INodeProperties = {
 	typeOptions: { password: true },
 	default: '',
 	description: 'The password that opens a protected input file',
+};
+
+const horizontalAlignment: INodeProperties = {
+	displayName: 'Horizontal Alignment',
+	name: 'horizontalAlignment',
+	type: 'options',
+	options: [
+		{ name: 'Center', value: 'center' },
+		{ name: 'Left', value: 'left' },
+		{ name: 'Right', value: 'right' },
+	],
+	default: 'center',
+	description: 'Where to place the watermark across the page',
+};
+
+const verticalAlignment: INodeProperties = {
+	displayName: 'Vertical Alignment',
+	name: 'verticalAlignment',
+	type: 'options',
+	options: [
+		{ name: 'Bottom', value: 'bottom' },
+		{ name: 'Center', value: 'center' },
+		{ name: 'Top', value: 'top' },
+	],
+	default: 'center',
+	description: 'Where to place the watermark down the page',
+};
+
+const opacity: INodeProperties = {
+	displayName: 'Opacity (%)',
+	name: 'opacity',
+	type: 'number',
+	typeOptions: { minValue: 0, maxValue: 100 },
+	default: 100,
+	description: 'How opaque the watermark is, from 0 (invisible) to 100 (solid)',
 };
 
 const inputFormat: INodeProperties = {
@@ -189,6 +232,18 @@ export const properties: INodeProperties[] = [
 		displayOptions: { show: { resource: ['pdf'] } },
 		options: [
 			{
+				name: 'Add Image Watermark',
+				value: 'watermarkImage',
+				description: 'Stamp an image (PNG, JPG or TIFF) as a watermark onto the pages of a PDF',
+				action: 'Add image watermark to PDF',
+			},
+			{
+				name: 'Add Text Watermark',
+				value: 'watermarkText',
+				description: 'Stamp a text watermark onto the pages of a PDF',
+				action: 'Add text watermark to PDF',
+			},
+			{
 				name: 'Compress',
 				value: 'compress',
 				description: 'Make a PDF smaller by optimizing its images and fonts',
@@ -207,6 +262,18 @@ export const properties: INodeProperties[] = [
 				action: 'Convert PDF to DOCX',
 			},
 			{
+				name: 'Delete Pages',
+				value: 'deletePages',
+				description: 'Remove pages, or blank pages, from a PDF',
+				action: 'Delete pages from PDF',
+			},
+			{
+				name: 'Flatten',
+				value: 'flatten',
+				description: 'Flatten form fields and annotations to make a PDF read-only',
+				action: 'Flatten PDF',
+			},
+			{
 				name: 'Merge',
 				value: 'merge',
 				description: 'Combine several PDFs into one PDF',
@@ -217,6 +284,30 @@ export const properties: INodeProperties[] = [
 				value: 'ocr',
 				description: 'Make a scanned PDF searchable, or get its text as a TXT file',
 				action: 'OCR PDF',
+			},
+			{
+				name: 'Protect',
+				value: 'protect',
+				description: 'Encrypt a PDF with a password and set permissions',
+				action: 'Protect PDF',
+			},
+			{
+				name: 'Rotate',
+				value: 'rotate',
+				description: 'Rotate the pages of a PDF, or auto-correct their orientation',
+				action: 'Rotate PDF',
+			},
+			{
+				name: 'Split',
+				value: 'split',
+				description: 'Split a PDF into several files by pages, ranges, text or bookmarks',
+				action: 'Split PDF',
+			},
+			{
+				name: 'Unlock',
+				value: 'unlock',
+				description: 'Remove the password and restrictions from a protected PDF',
+				action: 'Unlock PDF',
 			},
 		],
 		default: 'convertToWord',
@@ -422,5 +513,284 @@ export const properties: INodeProperties[] = [
 			],
 			default: 'fast',
 		},
+	]),
+
+	// PDF > Split
+	{
+		displayName: 'Split Mode',
+		name: 'splitMode',
+		type: 'options',
+		options: [
+			{ name: 'Bookmark', value: 'bookmark', description: 'Start a new file at each top-level bookmark' },
+			{
+				name: 'Page Count',
+				value: 'pagecount',
+				description: 'Cut into chunks of N pages (Split Value), or one file per page if empty',
+			},
+			{
+				name: 'Ranges',
+				value: 'ranges',
+				description: 'One file per page or range listed in Split Value, e.g. 1-3,5,7-9',
+			},
+			{
+				name: 'Single Pages',
+				value: 'singlepages',
+				description: 'One single-page file for each page listed in Split Value, e.g. 1-2,5',
+			},
+			{
+				name: 'Text (Regex)',
+				value: 'text',
+				description: 'Start a new file at each page whose text matches the Split Value regular expression',
+			},
+		],
+		default: 'ranges',
+		description: 'How the document is split',
+		displayOptions: show('pdf', ['split']),
+	},
+	{
+		displayName: 'Split Value',
+		name: 'splitValue',
+		type: 'string',
+		default: '',
+		placeholder: 'e.g. 1-3,5,7-9',
+		description: 'The argument for the chosen Split Mode (a page count, a range list or a regular expression)',
+		displayOptions: {
+			show: { resource: ['pdf'], operation: ['split'], splitMode: ['pagecount', 'ranges', 'singlepages', 'text'] },
+		},
+	},
+	optionsCollection('pdf', 'split', [
+		password,
+		{
+			displayName: 'Merge Output',
+			name: 'mergeOutput',
+			type: 'boolean',
+			default: false,
+			description: 'Whether to merge all produced parts back into a single PDF instead of returning one file per part',
+		},
+	]),
+
+	// PDF > Rotate
+	{
+		displayName: 'Rotation',
+		name: 'rotation',
+		type: 'options',
+		options: [
+			{ name: 'Auto (Detect and Correct)', value: 'auto' },
+			{ name: 'Clockwise 90°', value: '90' },
+			{ name: 'Counterclockwise 90°', value: '270' },
+			{ name: 'Upside Down 180°', value: '180' },
+		],
+		default: '90',
+		description: 'How to rotate the pages',
+		displayOptions: show('pdf', ['rotate']),
+	},
+	optionsCollection('pdf', 'rotate', [pageRange, password]),
+
+	// PDF > Delete Pages
+	{
+		displayName: 'Pages',
+		name: 'deletePageRange',
+		type: 'string',
+		default: '',
+		placeholder: 'e.g. 1,3-5,10',
+		description: 'The pages to delete. Leave empty to only delete blank pages (turn that on in the options).',
+		displayOptions: show('pdf', ['deletePages']),
+	},
+	optionsCollection('pdf', 'deletePages', [
+		password,
+		{
+			displayName: 'Delete Blank Pages',
+			name: 'deleteBlankPages',
+			type: 'boolean',
+			default: false,
+			description: 'Whether to also detect and delete blank pages automatically',
+		},
+	]),
+
+	// PDF > Flatten
+	optionsCollection('pdf', 'flatten', [
+		password,
+		{
+			displayName: 'Flatten Form Controls',
+			name: 'flattenControls',
+			type: 'boolean',
+			default: true,
+			description: 'Whether to turn form controls (text fields, checkboxes, dropdowns) into static content',
+		},
+		{
+			displayName: 'Flatten Widget Annotations',
+			name: 'flattenWidgets',
+			type: 'boolean',
+			default: true,
+			description: 'Whether to turn widget annotations (buttons, list boxes, signature fields) into static content',
+		},
+		{
+			displayName: 'Flatten Text to Paths',
+			name: 'flattenText',
+			type: 'boolean',
+			default: true,
+			description: 'Whether to turn text into vector paths so it cannot be selected, copied or extracted',
+		},
+	]),
+
+	// PDF > Protect
+	{
+		displayName: 'User Password',
+		name: 'userPassword',
+		type: 'string',
+		typeOptions: { password: true },
+		default: '',
+		description: 'The password a reader must enter to open the PDF. Leave empty to only restrict permissions.',
+		displayOptions: show('pdf', ['protect']),
+	},
+	{
+		displayName: 'Owner Password',
+		name: 'ownerPassword',
+		type: 'string',
+		typeOptions: { password: true },
+		default: '',
+		description:
+			'The permissions password. Readers can open the PDF without it, but need it to change the restrictions.',
+		displayOptions: show('pdf', ['protect']),
+	},
+	optionsCollection('pdf', 'protect', [
+		password,
+		{
+			displayName: 'Encryption Algorithm',
+			name: 'encryptionAlgorithm',
+			type: 'options',
+			options: [
+				{ name: '128-Bit AES', value: 'Aes128Bit' },
+				{ name: '128-Bit RC4', value: 'Standard128Bit' },
+				{ name: '256-Bit AES (PDF 2.0)', value: 'Aes256Bit' },
+				{ name: '40-Bit RC4', value: 'Standard40Bit' },
+			],
+			default: 'Aes256Bit',
+			description: 'The encryption algorithm to secure the PDF',
+		},
+		{
+			displayName: 'Allow Printing',
+			name: 'allowPrinting',
+			type: 'boolean',
+			default: true,
+			description: 'Whether to allow the document to be printed',
+		},
+		{
+			displayName: 'Allow Copying',
+			name: 'allowCopying',
+			type: 'boolean',
+			default: true,
+			description: 'Whether to allow text and graphics to be copied from the document',
+		},
+		{
+			displayName: 'Allow Editing',
+			name: 'allowEditing',
+			type: 'boolean',
+			default: true,
+			description: 'Whether to allow the contents of the document to be changed',
+		},
+	]),
+
+	// PDF > Unlock
+	{
+		displayName: 'Current Password',
+		name: 'unlockPassword',
+		type: 'string',
+		typeOptions: { password: true },
+		default: '',
+		description:
+			'The user password that opens the PDF. Leave empty if the PDF has only an owner (permissions) password.',
+		displayOptions: show('pdf', ['unlock']),
+	},
+
+	// PDF > Add Text Watermark
+	{
+		displayName: 'Watermark Text',
+		name: 'watermarkText',
+		type: 'string',
+		default: '',
+		required: true,
+		placeholder: 'e.g. CONFIDENTIAL',
+		description: 'The text to stamp on each page. Supports variables such as %PAGE%, %PAGES% and %DATE%.',
+		displayOptions: show('pdf', ['watermarkText']),
+	},
+	optionsCollection('pdf', 'watermarkText', [
+		pageRange,
+		password,
+		{
+			displayName: 'Style',
+			name: 'style',
+			type: 'options',
+			options: [
+				{ name: 'Stamp', value: 'stamp', description: 'Placed over the page content' },
+				{ name: 'Watermark', value: 'watermark', description: 'Placed under the page content' },
+			],
+			default: 'stamp',
+			description: 'Whether the watermark sits over or under the page content',
+		},
+		{
+			displayName: 'Font Size',
+			name: 'fontSize',
+			type: 'number',
+			typeOptions: { minValue: 1, maxValue: 200 },
+			default: 40,
+			description: 'The watermark font size',
+		},
+		{
+			displayName: 'Font Color',
+			name: 'fontColor',
+			type: 'color',
+			default: '',
+			description: 'The watermark font color',
+		},
+		opacity,
+		{
+			displayName: 'Rotation (Degrees)',
+			name: 'rotate',
+			type: 'number',
+			typeOptions: { minValue: 0, maxValue: 360 },
+			default: 0,
+			description: 'The watermark rotation angle in degrees',
+		},
+		horizontalAlignment,
+		verticalAlignment,
+	]),
+
+	// PDF > Add Image Watermark
+	{
+		displayName: 'Image Binary Field',
+		name: 'imageBinaryField',
+		type: 'string',
+		default: '',
+		required: true,
+		placeholder: 'e.g. watermark',
+		hint: 'The name of the input binary field holding the watermark image (PNG, JPG or TIFF)',
+		displayOptions: show('pdf', ['watermarkImage']),
+	},
+	optionsCollection('pdf', 'watermarkImage', [
+		pageRange,
+		password,
+		{
+			displayName: 'Style',
+			name: 'style',
+			type: 'options',
+			options: [
+				{ name: 'Stamp', value: 'stamp', description: 'Placed over the page content' },
+				{ name: 'Watermark', value: 'watermark', description: 'Placed under the page content' },
+			],
+			default: 'watermark',
+			description: 'Whether the watermark sits over or under the page content',
+		},
+		opacity,
+		{
+			displayName: 'Scale (%)',
+			name: 'scale',
+			type: 'number',
+			typeOptions: { minValue: 1, maxValue: 2000 },
+			default: 100,
+			description: 'The watermark scale in percent',
+		},
+		horizontalAlignment,
+		verticalAlignment,
 	]),
 ];

@@ -28,6 +28,8 @@ interface Job {
 	source: string;
 	target: string;
 	files: InputFile[];
+	/** Extra named file parameters, for example the image of an image watermark. */
+	fileParameters?: Array<{ name: string; file: InputFile }>;
 	parameters: IDataObject;
 	/** Convert the result to PDF/A in a second request (for formats without native PDF/A). */
 	pdfaFollowUp: boolean;
@@ -306,6 +308,134 @@ async function singleFileJob(
 				}),
 				action: 'run OCR on the PDF',
 			};
+		case 'split':
+			return {
+				...pdf,
+				target: 'split',
+				parameters: common({
+					Mode: this.getNodeParameter('splitMode', itemIndex),
+					Value: this.getNodeParameter('splitValue', itemIndex, ''),
+					MergeOutput: options.mergeOutput,
+					Password: options.password,
+				}),
+				action: 'split the PDF',
+			};
+		case 'rotate': {
+			const rotation = this.getNodeParameter('rotation', itemIndex) as string;
+			const own: IDataObject = rotation === 'auto' ? { AutoRotate: true } : { Angle: rotation };
+			return {
+				...pdf,
+				target: 'rotate',
+				parameters: common({ ...own, PageRange: options.pageRange, Password: options.password }),
+				action: 'rotate the PDF',
+			};
+		}
+		case 'deletePages': {
+			const pages = this.getNodeParameter('deletePageRange', itemIndex, '') as string;
+			if (!pages && options.deleteBlankPages !== true) {
+				throw new NodeOperationError(this.getNode(), "Set 'Pages' or turn on 'Delete Blank Pages'", {
+					description: 'Tell the node which pages to delete, or let it remove blank pages.',
+					itemIndex,
+				});
+			}
+			return {
+				...pdf,
+				target: 'delete-pages',
+				parameters: common({
+					PageRange: pages,
+					DeleteBlankPages: options.deleteBlankPages,
+					Password: options.password,
+				}),
+				action: 'delete pages from the PDF',
+			};
+		}
+		case 'flatten':
+			return {
+				...pdf,
+				target: 'flatten',
+				parameters: common({
+					FlattenControls: options.flattenControls,
+					FlattenWidgets: options.flattenWidgets,
+					FlattenText: options.flattenText,
+					Password: options.password,
+				}),
+				action: 'flatten the PDF',
+			};
+		case 'protect': {
+			const userPassword = this.getNodeParameter('userPassword', itemIndex, '') as string;
+			const ownerPassword = this.getNodeParameter('ownerPassword', itemIndex, '') as string;
+			if (!userPassword && !ownerPassword) {
+				throw new NodeOperationError(
+					this.getNode(),
+					'Set a User Password or an Owner Password to protect the PDF',
+					{
+						description:
+							'A User Password locks the PDF for opening; an Owner Password restricts what readers can do.',
+						itemIndex,
+					},
+				);
+			}
+			return {
+				...pdf,
+				target: 'protect',
+				parameters: common({
+					UserPassword: userPassword,
+					OwnerPassword: ownerPassword,
+					EncryptionAlgorithm: options.encryptionAlgorithm,
+					// Keep every permission unless the options restrict one; specific flags override this.
+					AllowEverything: true,
+					PrintDocument: options.allowPrinting,
+					CopyContents: options.allowCopying,
+					ModifyContents: options.allowEditing,
+					Password: options.password,
+				}),
+				action: 'protect the PDF',
+			};
+		}
+		case 'unlock':
+			return {
+				...pdf,
+				target: 'unprotect',
+				parameters: common({ Password: this.getNodeParameter('unlockPassword', itemIndex, '') }),
+				action: 'remove the protection from the PDF',
+			};
+		case 'watermarkText':
+			return {
+				...pdf,
+				target: 'text-watermark',
+				parameters: common({
+					Text: this.getNodeParameter('watermarkText', itemIndex),
+					Style: options.style,
+					FontSize: options.fontSize,
+					FontColor: options.fontColor,
+					Opacity: options.opacity,
+					Rotate: options.rotate,
+					HorizontalAlignment: options.horizontalAlignment,
+					VerticalAlignment: options.verticalAlignment,
+					PageRange: options.pageRange,
+					Password: options.password,
+				}),
+				action: 'add a text watermark to the PDF',
+			};
+		case 'watermarkImage': {
+			const imageField = this.getNodeParameter('imageBinaryField', itemIndex) as string;
+			const { file: imageFile } = await readFile.call(this, itemIndex, imageField, '');
+			return {
+				...pdf,
+				target: 'image-watermark',
+				fileParameters: [{ name: 'ImageFile', file: imageFile }],
+				parameters: common({
+					Style: options.style,
+					Opacity: options.opacity,
+					Scale: options.scale,
+					HorizontalAlignment: options.horizontalAlignment,
+					VerticalAlignment: options.verticalAlignment,
+					PageRange: options.pageRange,
+					Password: options.password,
+				}),
+				action: 'add an image watermark to the PDF',
+			};
+		}
 		default:
 			throw new NodeOperationError(
 				this.getNode(),
@@ -372,6 +502,7 @@ async function runJob(
 		source: job.source,
 		target: job.target,
 		files: job.files,
+		fileParameters: job.fileParameters,
 		parameters: job.parameters,
 		timeoutSeconds,
 		action: job.action,

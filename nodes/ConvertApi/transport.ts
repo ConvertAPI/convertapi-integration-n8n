@@ -56,6 +56,8 @@ export interface ConversionRequest {
 	source: string;
 	target: string;
 	files: InputFile[];
+	/** Extra named file parameters sent alongside the main file, for example an image watermark. */
+	fileParameters?: Array<{ name: string; file: InputFile }>;
 	/** ConvertAPI parameters; empty values are left out. */
 	parameters: IDataObject;
 	timeoutSeconds?: number;
@@ -81,7 +83,8 @@ export async function convert(
 	this: IExecuteFunctions,
 	request: ConversionRequest,
 ): Promise<ConversionResult> {
-	const { baseUrl, source, target, files, parameters, timeoutSeconds, action, itemIndex } = request;
+	const { baseUrl, source, target, files, fileParameters, parameters, timeoutSeconds, action, itemIndex } =
+		request;
 
 	const apiParameters: ApiParameter[] = [];
 	if (files.length === 1) {
@@ -93,6 +96,12 @@ export async function convert(
 		apiParameters.push({
 			Name: 'Files',
 			FileValues: files.map((file) => ({ Name: file.name, Data: file.data.toString('base64') })),
+		});
+	}
+	for (const { name, file } of fileParameters ?? []) {
+		apiParameters.push({
+			Name: name,
+			FileValue: { Name: file.name, Data: file.data.toString('base64') },
 		});
 	}
 	for (const [name, value] of Object.entries(parameters)) {
